@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEST SHOP AUTO</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        body { background: #0d0d16; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
+        .box { background: #161625; padding: 20px; border-radius: 10px; max-width: 400px; margin: auto; border: 1px solid #333; }
+        input { width: 90%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #444; background: #000; color: #fff; }
+        button { width: 95%; padding: 10px; background: #00f2ff; color: #000; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .qr-box { background: #fff; padding: 10px; border-radius: 10px; margin-top: 15px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+<div id="auth-area" class="box">
+    <h2>ĐĂNG NHẬP TEST</h2>
+    <p style="font-size: 12px; color: #888;">Thử nick: <b>admin</b> / Pass: <b>123</b></p>
+    <input type="text" id="user" placeholder="Tên tài khoản...">
+    <input type="password" id="pass" placeholder="Mật khẩu...">
+    <button onclick="login()">ĐĂNG NHẬP</button>
+    <button onclick="register()" style="background: #444; color: #fff; margin-top: 10px;">ĐĂNG KÝ MỚI</button>
+</div>
+
+<div id="shop-area" class="box" style="display:none;">
+    <h3>Chào, <span id="name-show" style="color:#00f2ff"></span></h3>
+    <p>Số dư: <b id="bal-show" style="color:#ffcc00">0</b> VNĐ</p>
+    <hr border="0.5">
+    <h4>NẠP TIỀN AUTO</h4>
+    <p style="font-size: 12px;">Nội dung: <b id="memo-show" style="color:#ffcc00"></b></p>
+    <div class="qr-box">
+        <img id="qr-img" src="" width="200">
+    </div>
+    <p style="font-size: 11px; color: #888; margin-top:10px;">Bank xong đợi 30s rồi F5 lại trang để check tiền.</p>
+    <button onclick="location.reload()" style="background: #333; color:#fff">THOÁT</button>
+</div>
+
+<script>
+    // Cấu hình Firebase
+    const config = {
+        databaseURL: "https://shopctv-61f96-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    };
+    if (!firebase.apps.length) { firebase.initializeApp(config); }
+    const db = firebase.database();
+
+    function login() {
+        const u = document.getElementById('user').value.trim().toLowerCase();
+        const p = document.getElementById('pass').value.trim();
+
+        // Tài khoản test nhanh
+        if(u === "admin" && p === "123") {
+            return showShop(u);
+        }
+
+        db.ref('users_shop1/' + u).once('value').then((s) => {
+            const d = s.val();
+            if(d && String(d.password) === String(p)) {
+                showShop(u);
+            } else {
+                alert("Sai tài khoản hoặc mật khẩu!");
+            }
+        }).catch(e => alert("Lỗi kết nối Firebase: " + e.message));
+    }
+
+    function register() {
+        const u = document.getElementById('user').value.trim().toLowerCase();
+        const p = document.getElementById('pass').value.trim();
+        if(!u || !p) return alert("Nhập đủ thông tin!");
+
+        db.ref('users_shop1/' + u).set({
+            password: p,
+            balance: 0
+        }).then(() => alert("Đăng ký OK! Giờ hãy bấm Đăng nhập."));
+    }
+
+    function showShop(u) {
+        document.getElementById('auth-area').style.display = 'none';
+        document.getElementById('shop-area').style.display = 'block';
+        document.getElementById('name-show').innerText = u;
+        
+        const memo = "NAP " + u;
+        document.getElementById('memo-show').innerText = memo;
+        document.getElementById('qr-img').src = `https://img.vietqr.io/image/MB-0588807300000-compact2.png?addInfo=${encodeURIComponent(memo)}`;
+
+        // Lấy tiền real-time
+        db.ref('users_shop1/' + u + '/balance').on('value', (s) => {
+            document.getElementById('bal-show').innerText = (s.val() || 0).toLocaleString();
+        });
+    }
+</script>
+
+</body>
+</html>
